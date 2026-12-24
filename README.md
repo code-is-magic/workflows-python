@@ -78,15 +78,20 @@ token) must be able to resolve the pinned tag here.
 ## Pins
 
 Third-party actions are SHA-pinned (version in a comment); `zizmor.yml` allows ref-pins only for
-`Richard-Lynch/*`. Check: `zizmor --offline .github/workflows` and `actionlint`.
+`code-is-magic/*`. Check: `zizmor --offline .github/workflows` and `actionlint`.
 
 ## Owner
 
 The GitHub owner is named in one place, `OWNER` in `tools/owner.py`, and spelt out only in the files
-its `FILES` list holds (the workflows' pins of this repo's own action, the Makefile's devkit-core pin,
+its `FILES` list holds (the workflows' pins of this repo's own action,
 the Renovate preset, the zizmor policy, this README). `make lint` fails on an owner literal anywhere
 else. Actions does not follow repo redirects for `uses:`, so moving the repo to another owner is
 `python3 tools/owner.py set <new-owner>` in a PR merged right after the transfer, then a release.
+
+This repository is the organisation's working copy of the original, which stays in place until its
+callers have moved (`MIGRATED_FROM.md`). Repos that have not been copied stay under the personal
+account: `EXTERNAL` in `tools/owner.py` lists them (here the Makefile's devkit-core pin, the release tool); the check does not
+count those coordinates and `set` leaves them alone.
 
 ## Working here
 
