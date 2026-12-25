@@ -62,7 +62,7 @@ breaking: floating majors are retired and the gate job name is now `make <target
 ## Releasing
 
 `make release VERSION=vX.Y.Z [ARGS=--dry-run]` on the host (the `release` skill drives it; devkit-core's
-`dk release tag` at the Makefile's `DEVKIT_CORE_REF`), after
+`dk release tag`, at the version the template pins), after
 the change is squash-merged and main is green. The workflows pin this repo's own action by commit,
 so it takes two passes: the first opens a PR pointing every self-pin at the feature commit; once
 that is squash-merged, the second tags the merge commit (annotated) and pushes it. It refuses
@@ -78,22 +78,24 @@ token) must be able to resolve the pinned tag here.
 ## Pins
 
 Third-party actions are SHA-pinned (version in a comment); `zizmor.yml` allows ref-pins only for
-`code-is-magic/*`. Check: `zizmor --offline .github/workflows` and `actionlint`.
+`code-is-magic/*`. Check: `make workflows-check`.
 
 ## Owner
 
 The GitHub owner is named in one place, `OWNER` in `tools/owner.py`, and spelt out only in the files
-its `FILES` list holds (the workflows' pins of this repo's own action,
-the Renovate preset, the zizmor policy, this README). `make lint` fails on an owner literal anywhere
-else. Actions does not follow repo redirects for `uses:`, so moving the repo to another owner is
+its `FILES` list holds (the workflows' pins of this repo's own action, `REPO.md`, this README) and in
+template-core's files, which follow its answer `repo_owner`: a move also needs
+`make update ARGS="-d repo_owner=<new-owner>"`. `make workflows-check` fails on an owner literal anywhere else. Actions does not follow repo redirects for `uses:`, so moving the repo to another owner is
 `python3 tools/owner.py set <new-owner>` in a PR merged right after the transfer, then a release.
 
 This repository is the organisation's working copy of the original, which stays in place until its
 callers have moved (`MIGRATED_FROM.md`). Repos that have not been copied stay under the personal
-account: `EXTERNAL` in `tools/owner.py` lists them (here the Makefile's devkit-core pin, the release tool); the check does not
+account: `EXTERNAL` in `tools/owner.py` lists them (here the link to template-core below); the check does not
 count those coordinates and `set` leaves them alone.
 
 ## Working here
 
-`make` lists the targets. `make lint` is exactly what CI runs; `make repo-check` / `make repo-apply`
-diff and apply the rulesets and settings in `.github/` (the same `tools/repo.py` every repo carries).
+The repository follows [template-core](https://github.com/Richard-Lynch/template-core); [REPO.md](REPO.md) maps it and lists the
+required checks. `make` lists the targets. `make check` is the gate: the template's hooks, then `make workflows-check`
+(actionlint, zizmor, the owner check), which CI's `lint` job also runs. `make repo-check` and
+`make repo-apply` diff and apply the rulesets and settings in `.github/`.

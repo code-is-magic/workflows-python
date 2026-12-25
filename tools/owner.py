@@ -3,7 +3,7 @@
 GitHub Actions does not follow repo redirects for `uses:`, so the reusable workflows' pins of this
 repo's own action, and every other `<owner>/<repo>` coordinate, must change in the same commit as
 the repo moves owner. OWNER below is the one place that decides it; FILES is the complete list of
-files that may spell it out, and `check` (part of `make lint`) fails on an owner anywhere else.
+files that may spell it out, and `check` (part of `make workflows-check`) fails on an owner anywhere else.
 
     python3 tools/owner.py check       exit 1 on an owner literal outside FILES, a listed file
                                        that names another owner (or none), or FILES out of date
@@ -22,6 +22,10 @@ from pathlib import Path
 OWNER = "code-is-magic"
 # Every owner this repo has lived under or will: the literals `check` looks for.
 KNOWN = ("Richard-Lynch", "code-is-magic")
+# Files template-core owns say so in their first lines. They follow its answer `repo_owner`
+# (`make update ARGS="-d repo_owner=NEW"`), so `check` skips them and `set` leaves them alone.
+TEMPLATE = "managed by template-core"
+ANSWERS = ".copier-answers.yml"
 # The only files allowed to name OWNER (`set` rewrites them); this file and its test aside.
 FILES = (
     ".github/workflows/build.yml",
@@ -29,8 +33,7 @@ FILES = (
     ".github/workflows/drift.yml",
     ".github/workflows/python.yml",
     "README.md",
-    "renovate.json5",
-    "zizmor.yml",
+    "REPO.md",
 )
 # Files that may carry a dual-owner line.
 DUAL: tuple[str, ...] = ()
@@ -38,7 +41,7 @@ DUAL: tuple[str, ...] = ()
 # original, and these have not been copied or moved. `check` does not count such a coordinate
 # and `set` leaves it alone; everything else on the same line is treated as usual.
 EXTERNAL: tuple[str, ...] = (
-    "Richard-Lynch/devkit-core",
+    "Richard-Lynch/template-core",
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,6 +81,10 @@ def tracked(root: Path) -> list[str]:
     return [path for path in out.split("\0") if path]
 
 
+def template_owned(path: str, text: str) -> bool:
+    return path == ANSWERS or any(TEMPLATE in line for line in text.splitlines()[:3])
+
+
 def problems(
     root: Path, owner: str, files: tuple[str, ...], duals: tuple[str, ...]
 ) -> list[str]:
@@ -96,6 +103,8 @@ def problems(
         try:
             text = (root / path).read_text()
         except (UnicodeDecodeError, FileNotFoundError):
+            continue
+        if template_owned(path, text):
             continue
         named = False
         for number, full in enumerate(text.splitlines(), 1):
